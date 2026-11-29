@@ -3,6 +3,25 @@ import Comment from '../models/Comment';
 import { MovieQuery } from '../schemas/movieQuerySchema';
 import { buildMovieFilter, buildMovieSort } from './queries/movieQuery';
 
+const movieListProjection: Record<string, 1> = {
+  title: 1,
+  year: 1,
+  type: 1,
+  poster: 1,
+  'imdb.rating': 1,
+  num_mflix_comments: 1,
+  genres: 1,
+  directors: 1,
+  cast: 1,
+  runtime: 1,
+  plot: 1,
+  fullplot: 1,
+  released: 1,
+  metacritic: 1,
+  rated: 1,
+  tomatoes: 1,
+};
+
 /**
  * Retrieves all movies from the database.
  * @returns Promise resolving to the list of all movies.
@@ -52,13 +71,12 @@ export async function getMoviesWithPagination(
       { $sort: sort },
       { $skip: skip },
       { $limit: limit },
+      { $project: movieListProjection },
     ]);
   }
 
   return Movie.find(filter)
-    .select(
-      'title year type poster imdb.rating num_mflix_comments genres directors cast runtime plot fullplot'
-    )
+    .select(Object.keys(movieListProjection).join(' '))
     .skip(skip)
     .limit(limit)
     .sort(sort);
