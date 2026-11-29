@@ -30,54 +30,69 @@ The project includes request validation with Zod, password hashing with bcrypt, 
 
 - Node.js 20 or newer
 - npm
-- MongoDB, local or hosted
-- The `sample_mflix` database if you plan to use the reset endpoint
+- MongoDB, local or hosted, or Docker Desktop / Docker Engine for the local Docker setup
+- An existing `sample_mflix` database for the Atlas reset workflow; Docker includes a 100-movie sample subset with poster URLs
 
-## Setup
+## Run locally
 
-### 1. Install dependencies
+Choose **one** of the following backend setups. Both run the API on port `5000`; don't start the Docker API and the local development server at the same time.
 
-```bash
-npm install
-```
+### Option A: Docker with local MongoDB
 
-### 2. Configure environment variables
+1. Install dependencies:
 
-Create a `.env` file in the project root:
+   ```bash
+   npm install
+   ```
 
-```env
-MONGODB_URI=mongodb+srv://<username>:<password>@name-of-your-cluster.mongodb.net
-DATABASE_SELECTION=/mflix_test
-JWT_SECRET=your_jwt_secret_key_here_change_in_production
-PORT=5000
-NODE_ENV=development
-```
+2. Make sure Docker Desktop (Windows or macOS) or Docker Engine with the Compose plugin (Linux) is running.
+3. Start the API and MongoDB:
 
-Replace the URI placeholders with your MongoDB Atlas credentials and cluster host. Percent-encode reserved characters in the username or password, and ensure your MongoDB deployment is accessible from your development environment.
+   ```bash
+   npm run docker:up
+   ```
 
-The application appends `DATABASE_SELECTION` to `MONGODB_URI`, so keep the database name out of the URI. With the example settings, the resulting connection string is:
+4. Run `docker compose ps` and wait for the `api` service to show as healthy. The API is available at `http://localhost:5000`; `GET /health` returns its status.
 
-```text
-mongodb+srv://<username>:<password>@name-of-your-cluster.mongodb.net/mflix_test
-```
+Compose loads 100 records from the MongoDB [sample MFlix dataset](https://www.mongodb.com/docs/atlas/sample-data/sample-mflix/), most with poster URLs, and populates the local `mflix_test` database. Poster artwork is hosted externally and requires an internet connection; failed images use the frontend's placeholder. The MongoDB port is not published to the host; the API reaches MongoDB over the private Compose network. This option uses Compose-provided settings and does not require or change `.env`. Do not also run `npm run dev` for the backend.
 
-`DATABASE_SELECTION` defaults to `/mflix_test`, and `PORT` defaults to `5000`. The MongoDB account must have the permissions required by the operations you intend to run.
+To stop the containers, run `npm run docker:down`. The database volume is preserved. To replace local movies, comments, and users with the bundled demo data, run `npm run docker:reset`; this discards changes in those collections. If you have an older Docker volume, run this reset once after updating so the old demo is replaced with the 100-movie fixture.
 
-### 3. Start the development server
+### Option B: MongoDB Atlas
 
-```bash
-npm run dev
-```
+1. Install dependencies:
 
-The server connects to MongoDB before it starts listening. With the default port, the API is available at `http://localhost:5000`.
+   ```bash
+   npm install
+   ```
 
-`GET /health` returns a status and timestamp.
+2. If you don't already have a `.env`, copy `.env.example` to `.env` in the project root (in PowerShell: `Copy-Item .env.example .env`).
+3. In `.env`, set `MONGODB_URI` to your Atlas connection string **without a database name at the end**. Set `DATABASE_SELECTION=/mflix_test` and choose a development `JWT_SECRET`. Keep credentials out of source control.
+4. In Atlas, allow connections from your development machine and give the database user the permissions needed for the collections and operations you use. Percent-encode reserved characters in the Atlas username or password.
+5. Start the backend:
+
+   ```bash
+   npm run dev
+   ```
+
+The application appends `DATABASE_SELECTION` to `MONGODB_URI`; with the example settings it connects to the `mflix_test` database. `PORT` defaults to `5000`. Confirm the startup output says MongoDB connected and the API is listening at `http://localhost:5000`.
+
+If you want the MFlix movies in Atlas, load the `sample_mflix` dataset into the same cluster, then send `POST /api/testreset/reset` to copy its movies, comments, and users into `mflix_test`. This replaces those collections in the target database; use it only when that data is disposable. The reset endpoint has no authentication and is intended for local development.
+
+If the Docker API is running, stop it first with `npm run docker:down`; otherwise it may already be using port `5000`. Starting the local backend with `npm run dev` loads `.env` and uses its Atlas settings; it does not connect to the Docker MongoDB container.
+
+### Connect the frontend
+
+The frontend should use `http://localhost:5000` for either option. Leave `VITE_API_BASE_URL` blank in the frontend's `.env.local` to use its Vite development proxy. See the frontend README for the full frontend startup steps.
 
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
 | `npm run dev` | Run the TypeScript server with Nodemon and ts-node |
+| `npm run docker:up` | Build and start the API with local MongoDB and demo data |
+| `npm run docker:reset` | Restore the local demo data in `mflix_test` |
+| `npm run docker:down` | Stop local Docker containers and keep their data |
 | `npm test` | Run the Jest test suite with configured global coverage thresholds |
 | `npm run test:watch` | Run Jest in watch mode |
 | `npm run build` | Compile TypeScript into `dist/` |
@@ -87,18 +102,18 @@ The server connects to MongoDB before it starts listening. With the default port
 
 The backend uses Jest and Supertest to test route handlers, services, database interactions, authentication, authorization, validation, and error handling.
 
-The latest Jest coverage run passed all **368 tests across 11 test suites**.
+The latest Jest coverage run passed all **373 tests across 11 test suites**.
 
 | Coverage metric | Result |
 | --- | ---: |
-| Statements | 100% |
-| Branches | 98.36% |
-| Functions | 98.79% |
-| Lines | 100% |
+| Statements | 96.15% |
+| Branches | 95.03% |
+| Functions | 94.25% |
+| Lines | 96.23% |
 | Test suites passed | 11 / 11 |
-| Tests passed | 368 / 368 |
+| Tests passed | 373 / 373 |
 
-All statements and lines are covered. The remaining uncovered branches are concentrated in route handlers, with some function coverage remaining in the server entry-point wrapper.
+The coverage report includes the local Docker database initializer, which is exercised against a running MongoDB by the Compose setup rather than by the Jest unit tests. Remaining unit-test coverage gaps are concentrated in route handlers and the server entry-point wrapper.
 
 Run the complete test suite with:
 

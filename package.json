@@ -7,6 +7,9 @@
     "dev": "nodemon --exec ts-node src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
+    "docker:up": "docker compose up --build -d",
+    "docker:down": "docker compose down",
+    "docker:reset": "docker compose run --build --rm -e FORCE_LOCAL_SEED=true seed",
     "test": "jest",
     "test:watch": "jest --watch"
   },

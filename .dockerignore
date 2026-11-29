@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+database-credentials.env
+node_modules
+dist
+coverage
+temp-storage
+*.log
