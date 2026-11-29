@@ -138,7 +138,7 @@ describe('movieServices', () => {
 
         expect(mockedMovie.find).toHaveBeenCalledWith({ title: { $regex: 'movie', $options: 'i' } });
         expect(query.select).toHaveBeenCalledWith(
-            'title year type poster imdb.rating num_mflix_comments genres directors cast runtime plot fullplot'
+            'title year type poster imdb.rating num_mflix_comments genres directors cast runtime plot fullplot released metacritic rated tomatoes'
         );
         expect(query.skip).toHaveBeenCalledWith(10);
         expect(query.limit).toHaveBeenCalledWith(5);
@@ -176,6 +176,26 @@ describe('movieServices', () => {
             { $sort: { 'imdb.rating': -1 } },
             { $skip: 0 },
             { $limit: 30 },
+            {
+                $project: {
+                    title: 1,
+                    year: 1,
+                    type: 1,
+                    poster: 1,
+                    'imdb.rating': 1,
+                    num_mflix_comments: 1,
+                    genres: 1,
+                    directors: 1,
+                    cast: 1,
+                    runtime: 1,
+                    plot: 1,
+                    fullplot: 1,
+                    released: 1,
+                    metacritic: 1,
+                    rated: 1,
+                    tomatoes: 1,
+                },
+            },
         ]);
         expect(result).toEqual(movies);
     });

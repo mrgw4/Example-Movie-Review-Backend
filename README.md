@@ -1,27 +1,31 @@
-# Example-Movie-Review-Backend
+# Example Movie Review Backend
 
-A REST API built with **Express 5, TypeScript, MongoDB, and Mongoose**, providing user account management, JWT-based authentication with server-side session validation, movie search and administration, and comment management over the MFlix dataset.
+A REST API built with **Express 5, TypeScript, MongoDB, and Mongoose**, providing the backend services for the Mosaic movie discovery applications.
 
-The project includes request validation with Zod, password hashing with bcrypt, admin-only movie write operations, automated Jest and Supertest tests, and a development database reset utility.
+The API supports movie discovery and filtering, user account management, JWT-based authentication, and movie comments using the MongoDB Sample MFlix dataset.
+
+Additional features include request validation with Zod, password hashing with bcrypt, role-based access control for movie administration, and automated testing with Jest and Supertest.
 
 ## Features
 
+- **Movie discovery:** Paginated movie retrieval with text search, filtering, range queries, and sorting.
 - **User accounts:** Registration, login, logout, profile updates, password changes, and account deletion.
-- **Authentication and authorization:** JWT bearer tokens validated against MongoDB session records, with separate admin membership checks for movie administration.
-- **Movie API:** Paginated retrieval, text and array filters, numeric and date ranges, sorting, and admin-protected create, update, and delete operations.
-- **Comment API:** Comment creation, retrieval, updates, and deletion, with author and admin permissions.
+- **Authentication and authorisation:** JWT bearer tokens validated against server-side MongoDB session records.
+- **Movie administration:** Admin-protected movie creation, updates, and deletion.
+- **Comment management:** Comment creation, retrieval, editing, and deletion, with author and admin permissions.
 - **Request validation:** Zod schemas validate user input, movie documents, and movie query parameters.
-- **Password security:** User passwords are hashed with bcrypt.
-- **Automated testing:** Jest and Supertest cover routes, services, validation, authentication, authorization, and error handling.
-- **Postman collection:** An importable collection containing user, movie, and comment requests, including success and error scenarios.
-- **Development database reset:** A utility for restoring MFlix data into a disposable development or test database and creating a test administrator.
+- **Password security:** User passwords are hashed using bcrypt.
+- **Automated testing:** Jest and Supertest cover routes, services, validation, authentication, authorisation, and error handling.
+- **Postman collection:** Importable API collection containing user, movie, and comment requests, including success and error scenarios.
+- **Development database reset:** Utilities for restoring MFlix data into a disposable development or test database and creating a test administrator.
 
 ## Technology Stack
 
 - TypeScript and Node.js
 - Express 5
 - MongoDB and Mongoose
-- JSON Web Tokens (JWT) and bcrypt
+- JSON Web Tokens (JWT)
+- bcrypt
 - Zod
 - Jest and Supertest
 - Postman
@@ -30,85 +34,179 @@ The project includes request validation with Zod, password hashing with bcrypt, 
 
 - Node.js 20 or newer
 - npm
-- MongoDB, local or hosted
-- The `sample_mflix` database if you plan to use the reset endpoint
+- Docker Desktop / Docker Engine for the local Docker setup, or a MongoDB deployment for the Atlas setup
+- An existing `sample_mflix` database for the Atlas reset workflow
 
-## Setup
+The Docker setup includes a bundled 100-movie sample dataset, so a separate MFlix database is not required.
 
-### 1. Install dependencies
+## Running Locally
+
+Choose one of the following setups. Both run the API on port `5000`.
+
+Do not run the Docker API and the local development server at the same time, as both use the same port.
+
+### Option A: Docker with local MongoDB
+
+This is the recommended setup for getting the API running without configuring a separate database.
+
+1. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+2. Make sure Docker Desktop (Windows or macOS) or Docker Engine with the Compose plugin (Linux) is running.
+
+3. Start the API and MongoDB:
+
+   ```bash
+   npm run docker:up
+   ```
+
+4. Check the container status:
+
+   ```bash
+   docker compose ps
+   ```
+
+   Wait for the `api` service to report as healthy. The API is available at `http://localhost:5000`, and `GET /health` returns its status.
+
+The Docker Compose setup starts MongoDB and the API, then populates the local `mflix_test` database with 100 records from the [MongoDB Sample MFlix dataset](https://www.mongodb.com/docs/atlas/sample-data/sample-mflix/). Most records include poster URLs.
+
+Poster artwork is hosted externally and requires an internet connection. Failed image requests are handled by the frontend's placeholder artwork.
+
+MongoDB is accessible to the API over the private Docker Compose network; its port is not published to the host. This setup uses Compose-provided configuration and does not require or modify a `.env` file.
+
+**Do not also start the backend with `npm run dev` while the Docker API is running.**
+
+To stop the containers:
 
 ```bash
-npm install
+npm run docker:down
 ```
 
-### 2. Configure environment variables
+The database volume is preserved when the containers stop.
 
-Create a `.env` file in the project root:
+To restore the bundled demo data:
 
-```env
-MONGODB_URI=mongodb+srv://<username>:<password>@name-of-your-cluster.mongodb.net
-DATABASE_SELECTION=/mflix_test
-JWT_SECRET=your_jwt_secret_key_here_change_in_production
-PORT=5000
-NODE_ENV=development
+```bash
+npm run docker:reset
 ```
 
-Replace the URI placeholders with your MongoDB Atlas credentials and cluster host. Percent-encode reserved characters in the username or password, and ensure your MongoDB deployment is accessible from your development environment.
+This replaces the `movies`, `comments`, and `users` collections with the bundled demo data, discarding changes made to those collections. If you have an older Docker volume, run this command once after updating to replace the previous demo dataset.
 
-The application appends `DATABASE_SELECTION` to `MONGODB_URI`, so keep the database name out of the URI. With the example settings, the resulting connection string is:
+### Option B: MongoDB Atlas
+
+This option connects the locally running API to a MongoDB Atlas deployment.
+
+1. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+2. If you do not already have a `.env` file, copy `.env.example` to `.env` in the project root.
+
+   PowerShell:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+3. Configure the following values in `.env`:
+
+   - `MONGODB_URI`: Your Atlas connection string, **without a database name at the end**.
+   - `DATABASE_SELECTION=/mflix_test`: The database used by the application.
+   - `JWT_SECRET`: A development secret used to sign authentication tokens.
+
+   Keep database credentials and secrets out of source control.
+
+4. In Atlas, allow connections from your development machine and ensure the database user has the permissions required for the collections and operations used by the application. Reserved characters in the username or password must be percent-encoded in the connection string.
+
+5. Start the backend:
+
+   ```bash
+   npm run dev
+   ```
+
+The application appends `DATABASE_SELECTION` to `MONGODB_URI`. With the example configuration, it connects to the `mflix_test` database. `PORT` defaults to `5000`.
+
+Check the startup output to confirm that MongoDB has connected and the API is listening at `http://localhost:5000`.
+
+#### Loading the MFlix dataset
+
+To populate the Atlas database with MFlix data:
+
+1. Load the MongoDB `sample_mflix` dataset into the same Atlas cluster.
+2. Send a `POST` request to `/api/testreset/reset`.
+
+The reset endpoint copies the source `movies`, `comments`, and `users` collections into `mflix_test`, replacing their existing contents. It also creates a test administrator account.
+
+**Only use this endpoint with a disposable development or test database.** See [Test Database Reset](#test-database-reset) for details.
+
+If the Docker API is running, stop it first with:
+
+```bash
+npm run docker:down
+```
+
+The local development server loads `.env` and uses its configured Atlas connection. It does not connect to the Docker MongoDB container.
+
+## Connecting a Frontend
+
+The API is available at:
 
 ```text
-mongodb+srv://<username>:<password>@name-of-your-cluster.mongodb.net/mflix_test
+http://localhost:5000
 ```
 
-`DATABASE_SELECTION` defaults to `/mflix_test`, and `PORT` defaults to `5000`. The MongoDB account must have the permissions required by the operations you intend to run.
+The Mosaic frontend applications use this API for movie data, user accounts, authentication, and comments.
 
-### 3. Start the development server
+For local development, the frontends proxy API requests to the backend. Start the backend before launching a frontend so its API requests can be served.
 
-```bash
-npm run dev
-```
-
-The server connects to MongoDB before it starts listening. With the default port, the API is available at `http://localhost:5000`.
-
-`GET /health` returns a status and timestamp.
+For production hosting, configure the frontend host to route API requests to the backend. If the frontend and backend are hosted on separate origins, configure the backend's CORS settings accordingly.
 
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
 | `npm run dev` | Run the TypeScript server with Nodemon and ts-node |
-| `npm test` | Run the Jest test suite with configured global coverage thresholds |
+| `npm run docker:up` | Build and start the API with local MongoDB and demo data |
+| `npm run docker:reset` | Restore the local demo data in `mflix_test` |
+| `npm run docker:down` | Stop local Docker containers while preserving their data |
+| `npm test` | Run the Jest test suite with configured coverage thresholds |
 | `npm run test:watch` | Run Jest in watch mode |
 | `npm run build` | Compile TypeScript into `dist/` |
 | `npm start` | Run the compiled server from `dist/index.js` |
 
 ## Testing and Coverage
 
-The backend uses Jest and Supertest to test route handlers, services, database interactions, authentication, authorization, validation, and error handling.
+The backend uses **Jest and Supertest** to test route handlers, services, database interactions, authentication, authorisation, validation, and error handling.
 
-The latest Jest coverage run passed all **368 tests across 11 test suites**.
+The latest test run passed all **386 tests across 13 test suites**.
 
 | Coverage metric | Result |
 | --- | ---: |
-| Statements | 100% |
-| Branches | 98.36% |
-| Functions | 98.79% |
-| Lines | 100% |
-| Test suites passed | 11 / 11 |
-| Tests passed | 368 / 368 |
+| Statements | **100%** (986 / 986) |
+| Branches | **98.47%** (646 / 656) |
+| Functions | **98.87%** (88 / 89) |
+| Lines | **100%** (978 / 978) |
+| Test suites passed | **13 / 13** |
+| Tests passed | **386 / 386** |
 
-All statements and lines are covered. The remaining uncovered branches are concentrated in route handlers, with some function coverage remaining in the server entry-point wrapper.
+Statement and line coverage are complete across the measured codebase. Branch coverage is 98.47%, with 10 branches remaining uncovered, while function coverage is 98.87%, with one function remaining uncovered.
 
 Run the complete test suite with:
 
 ```bash
-npm test
+npx jest --coverage
 ```
 
 ## API Reference
 
-All request and response bodies use JSON. Protected routes use a bearer token in the `Authorization` header:
+All request and response bodies use JSON.
+
+Protected routes require a bearer token in the `Authorization` header:
 
 ```http
 Authorization: Bearer <token>
@@ -118,7 +216,16 @@ Authorization: Bearer <token>
 
 | Method and path | Behaviour |
 | --- | --- |
-| `GET /health` | Returns `{ "status": "OK", "timestamp": "..." }` |
+| `GET /health` | Returns the API status and timestamp. |
+
+Example response:
+
+```json
+{
+  "status": "OK",
+  "timestamp": "..."
+}
+```
 
 ### Users
 
@@ -129,11 +236,13 @@ Authorization: Bearer <token>
 | `POST /api/users/login` | Accepts `email` and `password`; returns a one-hour JWT and basic user details. |
 | `POST /api/users/logout` | Deletes the session associated with the supplied bearer token. |
 | `GET /api/users/:id` | Returns a user without their password. Email is included when a valid session token is supplied; otherwise, it is omitted. |
-| `PUT /api/users/:id` | Updates the authenticated user's own `name` and/or `email`. Changes are synchronized to their comments. |
+| `PUT /api/users/:id` | Updates the authenticated user's own `name` and/or `email`. Changes are synchronised to their comments. |
 | `DELETE /api/users/:id` | Deletes the authenticated user's own account and session. |
 | `POST /api/users/:id/change-password` | Changes the authenticated user's password using `oldPassword` and `newPassword`. |
 
-User passwords are hashed with bcrypt. Session verification checks both the JWT and its corresponding MongoDB session record. Admin membership is stored separately in the `admins` collection and is required for movie write operations.
+User passwords are hashed with bcrypt. Session verification checks both the JWT and its corresponding MongoDB session record.
+
+Administrator membership is stored separately in the `admins` collection and is required for movie write operations.
 
 ### Movies
 
@@ -146,19 +255,31 @@ User passwords are hashed with bcrypt. Session verification checks both the JWT 
 | `PUT /api/movies/:id` | Updates allowed movie fields; requires an admin bearer token. |
 | `DELETE /api/movies/:id` | Deletes a movie; requires an admin bearer token. |
 
-Movie list query parameters include:
+#### Movie query parameters
+
+The movie list endpoint supports the following query parameters:
 
 - **Pagination:** `page` (default `1`) and `limit` (default `20`, maximum `100`).
-- **Text filters:** `search` matches titles, directors, and genres; `title`, `plot`, and `fullplot` also support case-insensitive partial matching.
+- **Text filters:** `search` matches titles, directors, and genres. `title`, `plot`, and `fullplot` also support case-insensitive partial matching.
 - **Exact filters:** `rated` and `type`.
 - **Array membership filters:** `cast`, `countries`, `directors`, `genres`, `languages`, and `writers`.
-- **Numeric ranges:** Minimum and maximum values for awards wins (`awardsWinsMin`, `awardsWinsMax`), award nominations (`awardsNominationsMin`, `awardsNominationsMax`), IMDb rating (`imdbRatingMin`, `imdbRatingMax`), Metacritic (`metacriticMin`, `metacriticMax`), runtime (`runtimeMin`, `runtimeMax`), year (`yearMin`, `yearMax`), Rotten Tomatoes viewer meter (`tomatoesMeterMin`, `tomatoesMeterMax`), and viewer rating (`tomatoesRatingMin`, `tomatoesRatingMax`).
+- **Numeric ranges:**
+  - Awards wins: `awardsWinsMin`, `awardsWinsMax`
+  - Award nominations: `awardsNominationsMin`, `awardsNominationsMax`
+  - IMDb rating: `imdbRatingMin`, `imdbRatingMax`
+  - Metacritic score: `metacriticMin`, `metacriticMax`
+  - Runtime: `runtimeMin`, `runtimeMax`
+  - Release year: `yearMin`, `yearMax`
+  - Rotten Tomatoes viewer meter: `tomatoesMeterMin`, `tomatoesMeterMax`
+  - Rotten Tomatoes viewer rating: `tomatoesRatingMin`, `tomatoesRatingMax`
 - **Release dates:** `releasedMin` and `releasedMax`.
-- **Sorting:** `sort` supports `title`, `year`, `runtime`, `released`, `metacritic`, `imdbRating`, `tomatoesMeter`, and `tomatoesRating`. `order` is `asc` or `desc`; the defaults are `title` and `asc`.
+- **Sorting:** `sort` supports `title`, `year`, `runtime`, `released`, `metacritic`, `imdbRating`, `tomatoesMeter`, and `tomatoesRating`. `order` accepts `asc` or `desc`. Defaults are `title` and `asc`.
 
 Minimum range values must not exceed their corresponding maximum values.
 
-Movie creation validates the MFlix document shape, including `awards`, `imdb`, `lastupdated`, `num_mflix_comments`, `title`, `type`, and `year`. Movie updates ignore fields outside the route's allowlist.
+Movie creation validates the MFlix document shape, including fields such as `awards`, `imdb`, `lastupdated`, `num_mflix_comments`, `title`, `type`, and `year`.
+
+Movie updates ignore fields outside the route's allowlist.
 
 Example request:
 
@@ -188,41 +309,55 @@ Comment creation requests use `POST /api/comments` with `movie_id` and `text` in
 
 ## Postman Collection
 
-The importable collection is [Mflix Collection.postman_collection.json](Mflix%20Collection.postman_collection.json).
+The repository includes an importable [MFlix Postman Collection](Mflix%20Collection.postman_collection.json).
 
-In Postman, choose **Import** and select the file. The collection contains request folders for users, movies, and comments, with success and error scenarios.
+In Postman, select **Import** and choose the collection file. It contains request folders for users, movies, and comments, with both success and error scenarios.
 
 Requests target `http://localhost:5000`, so run the server on its default port or edit the collection URLs. Collection scripts use Postman environment variables to retain generated emails, IDs, and authentication tokens while requests run.
 
 ## Test Database Reset
 
-`POST /api/testreset/reset` provides a development and testing utility for restoring the configured database from the MongoDB `sample_mflix` dataset. The reset function assumes that the basic MongoDB sample database named `sample_mflix` already exists on the same data cluster, so it can copy the source collections into the selected test database.
+`POST /api/testreset/reset` is a development and testing utility for restoring the configured database from MongoDB's `sample_mflix` dataset.
 
-The route uses `MONGODB_URI` to connect to MongoDB and selects `sample_mflix` as the source database and the normalized `DATABASE_SELECTION` value as the target database. `DATABASE_SELECTION` defaults to `/mflix_test`. Both databases must be on the same MongoDB deployment, and the MongoDB account must have the necessary read and write permissions.
+The reset function expects the source database, `sample_mflix`, to already exist on the same MongoDB deployment. It copies the source collections into the configured target database.
+
+The route uses `MONGODB_URI` to connect to MongoDB and selects `sample_mflix` as the source database. The normalised `DATABASE_SELECTION` value identifies the target database and defaults to `/mflix_test`.
+
+Both databases must be on the same MongoDB deployment, and the MongoDB account must have the necessary read and write permissions.
 
 ### Reset behaviour
 
-For each of the `movies`, `comments`, and `users` collections, the route copies the source documents into the target collection, replacing its existing contents. It then creates a test administrator account:
+The route replaces the contents of the following target collections with documents from the source database:
 
-- **Email:** `admin@test.local`
-- **Password:** `admin123`
+- `movies`
+- `comments`
+- `users`
+
+It then creates a test administrator account:
+
+| Field | Value |
+| --- | --- |
+| Email | `admin@test.local` |
+| Password | `admin123` |
 
 The administrator's password is hashed using bcrypt, and a corresponding record is created in the `admins` collection.
 
-Other target collections, including `sessions`, are not reset. The source collections are copied as-is, so their contents and the target collection indexes must be compatible. If a source collection is missing or empty, its corresponding target collection will be emptied.
+Other target collections, including `sessions`, are not reset.
+
+The source collections are copied as-is, so their contents and the target collection indexes must be compatible. If a source collection is missing or empty, its corresponding target collection will be emptied.
 
 ### Safety considerations
 
-This endpoint is intended for disposable development and test databases, not production use.
+**This endpoint is intended for disposable development and test databases, not production use.**
 
 - The route has no authentication and should not be exposed to untrusted clients.
-- A basic safeguard refuses to reset a database unless its normalized name contains `test`, case-insensitively. This helps prevent accidental resets but is not a substitute for access control or proper database isolation.
+- A safeguard refuses to reset a database unless its normalised name contains `test`, case-insensitively. **DO NOT name a production database with `test` in its name.**
 - The reset is not transactional. If an operation fails partway through, the target database may be left partially reset.
 - The seeded administrator credentials are fixed development credentials. Do not use them for production accounts.
 
 The utility is most appropriate for an isolated test database containing the expected MFlix dataset, with no important data that needs to be preserved.
 
-## Project Layout
+## Project Structure
 
 ```text
 src/
