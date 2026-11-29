@@ -183,25 +183,23 @@ For production hosting, configure the frontend host to route API requests to the
 
 The backend uses **Jest and Supertest** to test route handlers, services, database interactions, authentication, authorisation, validation, and error handling.
 
-The latest recorded Jest run passed all **373 tests across 11 test suites**.
+The latest test run passed all **386 tests across 13 test suites**.
 
 | Coverage metric | Result |
 | --- | ---: |
-| Statements | 96.15% |
-| Branches | 95.03% |
-| Functions | 94.25% |
-| Lines | 96.23% |
-| Test suites passed | 11 / 11 |
-| Tests passed | 373 / 373 |
+| Statements | **100%** (986 / 986) |
+| Branches | **98.47%** (646 / 656) |
+| Functions | **98.87%** (88 / 89) |
+| Lines | **100%** (978 / 978) |
+| Test suites passed | **13 / 13** |
+| Tests passed | **386 / 386** |
 
-The coverage report includes the local Docker database initializer. This is exercised against a running MongoDB instance by the Compose setup rather than by the Jest unit tests.
-
-Remaining unit-test coverage gaps are concentrated in route handlers and the server entry-point wrapper.
+Statement and line coverage are complete across the measured codebase. Branch coverage is 98.47%, with 10 branches remaining uncovered, while function coverage is 98.87%, with one function remaining uncovered.
 
 Run the complete test suite with:
 
 ```bash
-npm test
+npx jest --coverage
 ```
 
 ## API Reference
