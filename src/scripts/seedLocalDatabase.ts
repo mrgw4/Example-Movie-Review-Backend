@@ -42,7 +42,7 @@ interface LocalDemoMovie {
   };
 }
 
-async function seedLocalDatabase(): Promise<void> {
+export async function seedLocalDatabase(): Promise<void> {
   try {
     await connectDB();
 
@@ -169,7 +169,21 @@ async function seedLocalDatabase(): Promise<void> {
   }
 }
 
-void seedLocalDatabase().catch((error: unknown) => {
-  console.error('Local demo database initialization failed:', error);
-  process.exitCode = 1;
-});
+export async function executeSeedIfMain(
+  mainFilename: string | undefined = require.main?.filename,
+  currentFilename: string = __filename,
+  seed: () => Promise<void> = seedLocalDatabase
+): Promise<void> {
+  if (mainFilename !== currentFilename) {
+    return;
+  }
+
+  try {
+    await seed();
+  } catch (error: unknown) {
+    console.error('Local demo database initialization failed:', error);
+    process.exitCode = 1;
+  }
+}
+
+void executeSeedIfMain();
