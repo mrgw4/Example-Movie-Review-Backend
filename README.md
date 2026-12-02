@@ -1,36 +1,44 @@
-# Example Movie Review Backend
+<div align="center">
 
-A REST API built with **Express 5, TypeScript, MongoDB, and Mongoose**, providing the backend services for the Mosaic movie discovery applications.
+# Mosaic API
 
-The API supports movie discovery and filtering, user account management, JWT-based authentication, and movie comments using the MongoDB Sample MFlix dataset.
+### The movie data and account services behind Mosaic.
 
-Additional features include request validation with Zod, password hashing with bcrypt, role-based access control for movie administration, and automated testing with Jest and Supertest.
+A REST API for the Mosaic React and Angular frontends, built around the MongoDB Sample MFlix dataset.
 
-## Features
+**Node.js · TypeScript · Express · MongoDB**
 
-- **Movie discovery:** Paginated movie retrieval with text search, filtering, range queries, and sorting.
-- **User accounts:** Registration, login, logout, profile updates, password changes, and account deletion.
-- **Authentication and authorisation:** JWT bearer tokens validated against server-side MongoDB session records.
-- **Movie administration:** Admin-protected movie creation, updates, and deletion.
-- **Comment management:** Comment creation, retrieval, editing, and deletion, with author and admin permissions.
-- **Request validation:** Zod schemas validate user input, movie documents, and movie query parameters.
-- **Password security:** User passwords are hashed using bcrypt.
-- **Automated testing:** Jest and Supertest cover routes, services, validation, authentication, authorisation, and error handling.
-- **Postman collection:** Importable API collection containing user, movie, and comment requests, including success and error scenarios.
-- **Development database reset:** Utilities for restoring MFlix data into a disposable development or test database and creating a test administrator.
+</div>
 
-## Technology Stack
+---
 
-- TypeScript and Node.js
-- Express 5
-- MongoDB and Mongoose
-- JSON Web Tokens (JWT)
-- bcrypt
-- Zod
-- Jest and Supertest
-- Postman
+## What it does
 
-## Requirements
+| Discover | Accounts | Protect | Discuss |
+| --- | --- | --- | --- |
+| Search, filter, sort, and paginate the movie catalogue. | Register and manage user accounts and sessions. | Validate input, hash passwords, and authorize user and admin actions. | Create, retrieve, edit, and delete movie comments. |
+
+### More than a catalogue
+
+- **Authentication:** JWT bearer tokens are checked against server-side MongoDB sessions.
+- **Movie administration:** Admin-only endpoints create, update, and delete movies.
+- **Validation:** Zod schemas validate user input, movie documents, and movie queries.
+- **Development tools:** A Docker demo database, a guarded test-database reset, and an importable Postman collection.
+- **Automated tests:** Jest and Supertest cover routes, services, validation, authentication, authorization, and error handling.
+
+## Technology
+
+| Area | Stack |
+| --- | --- |
+| Runtime and language | Node.js, TypeScript |
+| API | Express 5 |
+| Database | MongoDB, Mongoose |
+| Authentication and validation | JWT, bcrypt, Zod |
+| Testing and API exploration | Jest, Supertest, Postman |
+
+## Get started
+
+### Requirements
 
 - Node.js 20 or newer
 - npm
@@ -39,13 +47,13 @@ Additional features include request validation with Zod, password hashing with b
 
 The Docker setup includes a bundled 100-movie sample dataset, so a separate MFlix database is not required.
 
-## Running Locally
+### Start the backend
 
 Choose one of the following setups. Both run the API on port `5000`.
 
 Do not run the Docker API and the local development server at the same time, as both use the same port.
 
-### Option A: Docker with local MongoDB
+#### Option A: Docker with local MongoDB
 
 This is the recommended setup for getting the API running without configuring a separate database.
 
@@ -95,7 +103,7 @@ npm run docker:reset
 
 This replaces the `movies`, `comments`, and `users` collections with the bundled demo data, discarding changes made to those collections. If you have an older Docker volume, run this command once after updating to replace the previous demo dataset.
 
-### Option B: MongoDB Atlas
+#### Option B: MongoDB Atlas
 
 This option connects the locally running API to a MongoDB Atlas deployment.
 
@@ -113,11 +121,15 @@ This option connects the locally running API to a MongoDB Atlas deployment.
    Copy-Item .env.example .env
    ```
 
-3. Configure the following values in `.env`:
+3. Configure `.env`:
 
-   - `MONGODB_URI`: Your Atlas connection string, **without a database name at the end**.
-   - `DATABASE_SELECTION=/mflix_test`: The database used by the application.
-   - `JWT_SECRET`: A development secret used to sign authentication tokens.
+   | Variable | Purpose |
+   | --- | --- |
+   | `MONGODB_URI` | Atlas connection string, **without a database name at the end**. |
+   | `DATABASE_SELECTION` | Target database path; the example uses `/mflix_test`. |
+   | `JWT_SECRET` | Secret used to sign authentication tokens. Set a unique value for local development. |
+   | `PORT` | API port; defaults to `5000`. |
+   | `NODE_ENV` | Runtime environment; the example uses `development`. |
 
    Keep database credentials and secrets out of source control.
 
@@ -129,11 +141,11 @@ This option connects the locally running API to a MongoDB Atlas deployment.
    npm run dev
    ```
 
-The application appends `DATABASE_SELECTION` to `MONGODB_URI`. With the example configuration, it connects to the `mflix_test` database. `PORT` defaults to `5000`.
+The application appends `DATABASE_SELECTION` to `MONGODB_URI`. With the example configuration, it connects to the `mflix_test` database.
 
 Check the startup output to confirm that MongoDB has connected and the API is listening at `http://localhost:5000`.
 
-#### Loading the MFlix dataset
+##### Loading the MFlix dataset
 
 To populate the Atlas database with MFlix data:
 
@@ -152,7 +164,7 @@ npm run docker:down
 
 The local development server loads `.env` and uses its configured Atlas connection. It does not connect to the Docker MongoDB container.
 
-## Connecting a Frontend
+## Connecting the Mosaic frontends
 
 The API is available at:
 
@@ -160,11 +172,11 @@ The API is available at:
 http://localhost:5000
 ```
 
-The Mosaic frontend applications use this API for movie data, user accounts, authentication, and comments.
+The Mosaic React and Angular applications use this API for movie data, user accounts, authentication, and comments.
 
 For local development, the frontends proxy API requests to the backend. Start the backend before launching a frontend so its API requests can be served.
 
-For production hosting, configure the frontend host to route API requests to the backend. If the frontend and backend are hosted on separate origins, configure the backend's CORS settings accordingly.
+For production, the simplest setup is to route API requests through the frontend host so the browser uses the same origin. This API does not currently register CORS middleware. If you need separate origins, add explicit CORS middleware with an allowlist of trusted frontend origins before deploying; do not rely on an unrestricted origin policy.
 
 ## Commands
 
@@ -179,14 +191,30 @@ For production hosting, configure the frontend host to route API requests to the
 | `npm run build` | Compile TypeScript into `dist/` |
 | `npm start` | Run the compiled server from `dist/index.js` |
 
-## Testing and Coverage
+## Tests and checks
+
+### Unit and integration tests
 
 The backend uses **Jest and Supertest** to test route handlers, services, database interactions, authentication, authorisation, validation, and error handling.
 
-The latest test run passed all **386 tests across 13 test suites**.
+Run the complete test suite with:
+
+```bash
+npm test
+```
+
+Generate a coverage report with:
+
+```bash
+npm run test:coverage
+```
+
+The suite enforces a minimum of **95% branch coverage**.
+
+The latest test run passed all **386 tests across 13 test suites**, with the following coverage:
 
 | Coverage metric | Result |
-| --- | ---: |
+| ---------------- | ------ |
 | Statements | **100%** (986 / 986) |
 | Branches | **98.47%** (646 / 656) |
 | Functions | **98.87%** (88 / 89) |
@@ -194,13 +222,39 @@ The latest test run passed all **386 tests across 13 test suites**.
 | Test suites passed | **13 / 13** |
 | Tests passed | **386 / 386** |
 
-Statement and line coverage are complete across the measured codebase. Branch coverage is 98.47%, with 10 branches remaining uncovered, while function coverage is 98.87%, with one function remaining uncovered.
+Statement and line coverage are 100%. The remaining 10 uncovered branches relate to defensive type checks for route parameters where the array case is not reachable through the application's routing configuration.
 
-Run the complete test suite with:
+### Browser tests
+
+Install Chromium once if it is not already available:
 
 ```bash
-npx jest --coverage
+npx playwright install chromium
 ```
+
+Run the end-to-end suite:
+
+```bash
+npm run test:e2e
+```
+
+Playwright starts the Angular development server automatically. The browser scenarios stub API responses, so they can run without the backend or MongoDB.
+
+### Build
+
+Build the application with:
+
+```bash
+npm run build
+```
+
+For a development build that rebuilds on file changes:
+
+```bash
+npm run watch
+```
+
+
 
 ## API Reference
 
@@ -361,13 +415,14 @@ The utility is most appropriate for an isolated test database containing the exp
 
 ```text
 src/
-  index.ts                 App setup, MongoDB connection, and mounted routes
-  server.ts                Server entry-point wrapper
-  models/                  Mongoose models for users, movies, comments, sessions, and admins
-  routes/                  Express route handlers
-  schemas/                 Zod request and query validation schemas
-  services/                Database and application service functions
-    queries/               Movie filter and sort construction
-  testhelper/              Test database reset endpoint
-  __tests__/               Jest route and service tests
+├── index.ts             App setup, MongoDB connection, and mounted routes
+├── server.ts            Server entry-point wrapper
+├── models/              Mongoose models for users, movies, comments, sessions, and admins
+├── routes/              Express route handlers
+├── schemas/             Zod request and query validation schemas
+├── services/            Database and application service functions
+│   └── queries/         Movie filter and sort construction
+├── scripts/             Local demo database seeding
+├── testhelper/          Test database reset endpoint
+└── __tests__/           Jest route, service, and integration tests
 ```
